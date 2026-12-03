@@ -1233,7 +1233,7 @@
     },
     "/health/startup": {
       "get": {
-        "summary": "Startup: 200 once the database migration has succeeded (immediately with in-memory persistence), otherwise 503; never retries the migration",
+        "summary": "Startup: 200 once the database migration has succeeded (immediately with in-memory persistence), otherwise 503; retries the migration on each call",
         "operationId": "healthStartup",
         "responses": {
           "200": {

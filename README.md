@@ -7,7 +7,7 @@ difference is documented below.
 
 ## Run it
 
-Requires the .NET 8 SDK or newer. The projects multi-target `net8.0;net10.0` (.NET 8 left support on 10 Nov 2026; .NET 10 is the LTS); `dotnet test` runs everything: 173 unit tests and 12 seeded property tests on each framework, plus 322 API tests and 44 PostgreSQL tests on net10.0 (the latter need a database, see PostgreSQL mode).
+Requires the .NET 8 SDK or newer. The projects multi-target `net8.0;net10.0` (.NET 8 left support on 10 Nov 2026; .NET 10 is the LTS); `dotnet test` runs everything: 173 unit tests and 12 seeded property tests on each framework, plus 322 API tests and 44 PostgreSQL tests on net10.0 (37 of the 44 need a database and skip without one, 7 run anyway; see PostgreSQL mode).
 
 ```
 dotnet test                                                                             # 173 + 12 property tests x2 frameworks, 322 API, 44 PostgreSQL
@@ -184,9 +184,14 @@ src/HotelUnderwriting.Excel   the only project that touches Excel (ClosedXML)
   WorkbookReader.cs           reads assumptions + checkpoints by label, not by cell address
   OutputWriter.cs             writes the new output workbook
 src/HotelUnderwriting.Application  ports (assumption source, result sink, run store, clock), content-addressed run keys, SubmitRun and RunAllScenarios use cases, in-memory adapters; references Core only
+                              (RunAllScenarios, IAssumptionSource, IResultSink and their in-memory classes are used only by tests)
+src/HotelUnderwriting.Persistence  PostgreSQL stores, migrations, chunk queue (connection pool defaults to Maximum Pool Size=10)
+src/HotelUnderwriting.Api     HTTP API, worker role, auth, Excel upload
 src/HotelUnderwriting.Cli     wires reader -> engine -> writer -> reconciliation
 tests/HotelUnderwriting.Tests xUnit; uses a copy of the reference workbook in data/
 tests/HotelUnderwriting.PropertyTests  600 seeded random valid cases asserting the model invariants
+tests/HotelUnderwriting.Api.Tests     HTTP, auth, upload and hardening tests
+tests/HotelUnderwriting.Persistence.Tests  PostgreSQL tests
 ```
 
 Inputs, calculation and output are separate: Core never sees a file; the Excel project only converts between files and Core records.
@@ -568,4 +573,4 @@ Not built: deployment and infrastructure as code, image publishing, signing, SBO
 - Docker does not restart a container stopped with `docker stop` or `docker kill` (the restart policy only covers crashes and daemon restarts).
 - A NUL byte in a URL path is answered by Kestrel itself with its own empty 400 before the API runs (no problem+json body, no correlation id).
 - The CLI does not apply the API's rules and may crash on inputs the API accepts, for example GP share 0 or 1, fees of 1, an exit cap rate of 1, an occupancy of 0, or scenario names containing `/` or `?` (they cannot be used as output file names).
-- The repository has mixed LF and CRLF line endings in older files; no `.editorconfig` yet.
+- Text files are stored with LF line endings (forced by `.gitattributes`); there is no `.editorconfig` yet.
